@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2025 计算机系统架构人年度报告</title>
+    <style>
+        /* --- 基础重置 --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #0d1117; /* GitHub Dark Dimmed */
+            color: #c9d1d9;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            overflow: hidden; /* 禁止因滚动条出现的抖动 */
+        }
+
+        /* --- 核心容器：实现上划翻页 --- */
+        .swiper-container {
+            height: 100vh;
+            width: 100vw;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory; /* 核心属性：强制捕捉 */
+            scroll-behavior: smooth;
+        }
+
+        section {
+            height: 100vh;
+            width: 100vw;
+            scroll-snap-align: start; /* 每一页吸附在顶部 */
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #161b22 0%, #0d1117 100%);
+        }
+
+        section.active {
+            opacity: 1;
+        }
+
+        /* --- 装饰元素：背景网格 --- */
+        .bg-grid {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(48, 54, 61, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(48, 54, 61, 0.3) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+        }
+
+        /* --- 通用排版 --- */
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #58a6ff; /* GitHub Blue */
+            text-shadow: 0 0 10px rgba(88, 166, 255, 0.5);
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: #7ee787; /* GitHub Green */
+        }
+
+        p {
+            font-size: 1rem;
+            line-height: 1.6;
+            text-align: center;
+            margin-bottom: 1rem;
+            max-width: 600px;
+            color: #8b949e;
+        }
+
+        .highlight {
+            color: #ffa657; /* Orange */
+            font-weight: bold;
+        }
+
+        .big-number {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #d2a8ff; /* Purple */
+            display: block;
+            margin: 1rem 0;
+            text-shadow: 0 0 15px rgba(210, 168, 255, 0.4);
+        }
+
+        /* --- 动画类 --- */
+        .anim-up {
+            transform: translateY(30px);
+            opacity: 0;
+            transition: all 0.8s ease-out;
+        }
+
+        .active .anim-up {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .delay-1 { transition-delay: 0.2s; }
+        .delay-2 { transition-delay: 0.4s; }
+        .delay-3 { transition-delay: 0.6s; }
+
+        /* --- 特殊组件样式 --- */
+        
+        /* 终端框 */
+        .terminal {
+            background: #000;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 15px;
+            width: 100%;
+            max-width: 400px;
+            font-family: monospace;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+        }
+        .terminal-header {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .red { background: #ff5f56; } .yellow { background: #ffbd2e; } .green { background: #27c93f; }
+
+        /* 进度条 */
+        .progress-bar {
+            width: 80%;
+            height: 10px;
+            background: #21262d;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7ee787, #58a6ff);
+            width: 0%;
+            transition: width 1.5s ease-in-out;
+        }
+        .active .progress-fill { width: 92%; } /* 模拟加载 */
+
+        /* 标签云 */
+        .tag-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .tag {
+            background: rgba(56, 139, 253, 0.15);
+            color: #58a6ff;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            border: 1px solid rgba(56, 139, 253, 0.4);
+        }
+
+        /* 底部箭头 */
+        .arrow-up {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            border-left: 2px solid #8b949e;
+            border-top: 2px solid #8b949e;
+            transform: rotate(45deg) translateX(-50%);
+            animation: bounce 2s infinite;
+            opacity: 0.5;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0) rotate(45deg); }
+            40% { transform: translateY(-10px) rotate(45deg); }
+            60% { transform: translateY(-5px) rotate(45deg); }
+        }
+
+        /* 音乐播放器模拟条 */
+        .music-player {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: #21262d;
+            z-index: 999;
+        }
+        .music-progress {
+            height: 100%;
+            background: #58a6ff;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* 奖牌 */
+        .medal {
+            font-size: 5rem;
+            filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.5));
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="music-player"><div class="music-progress" id="progressBar"></div></div>
+
+    <div class="swiper-container" id="scroller">
+        
+        <section>
+            <div class="bg-grid"></div>
+            <div class="terminal anim-up">
+                <div class="terminal-header">
+                    <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
+                </div>
+                <div style="color: #7ee787;">user@2025:~$ ./start_report.sh</div>
+                <div style="color: #8b949e; margin-top:5px;">Loading modules...</div>
+                <div class="progress-bar"><div class="progress-fill"></div></div>
+                <div style="color: #58a6ff;">Done.</div>
+            </div>
+            <h1 class="anim-up delay-1">2025 年度<br>全栈搬砖报告</h1>
+            <p class="anim-up delay-2">Github x 饿了么 x 网抑云<br>联合呈献</p>
+            <div class="arrow-up"></div>
+        </section>
+
+        <section>
+            <div class="bg-grid"></div>
+            <div style="font-size: 3rem;" class="anim-up">🌙</div>
+            <h2 class="anim-up delay-1">8月14日 凌晨 03:42</h2>
+            <p class="anim-up delay-2">
+                这一刻，全校只有你和 <span class="highlight">A100 GPU</span> 还醒着。
+            </p>
+            <div class="terminal anim-up delay-3" style="border-color: #ff5f56;">
+                <span style="color: #ff5f56;">Segmentation fault (core dumped)</span>
+            </div>
+            <p class="anim-up delay-3">
+                虽然 Kernel Fusion 失败了，<br>但显卡的热量成功帮你省下了<br>当晚的暖气费。
+            </p>
+            <div class="arrow-up"></div>
+        </section>
+
+        <section>
+            <div class="bg-grid"></div>
+            <div style="font-size: 3rem;" class="anim-up">☕</div>
+            <p class="anim-up">这一年，你一共点亮了</p>
+            <span class="big-number anim-up delay-1">365 杯</span>
+            <p class="anim-up delay-2">半冷不热的美式咖啡</p>
+            <p class="anim-up delay-3">
+                最爱在 <span class="highlight">15:42</span> 点单<br>
+                通常意味着编译刚通过<br>或者刚崩盘。
+            </p>
+            <div class="tag-cloud anim-up delay-3">
+                <div class="tag">焦虑 30%</div>
+                <div class="tag">Ddl恐慌 50%</div>
+                <div class="tag">最后一次改名 20%</div>
+            </div>
+            <div class="arrow-up"></div>
+        </section>
+
+        <section>
+            <div class="bg-grid"></div>
+            <h2 class="anim-up">你的终端记忆</h2>
+            
+            <div style="width:100%; max-width:500px; text-align:left; margin-top:20px;">
+                <p class="anim-up delay-1" style="text-align:left; border-bottom:1px solid #30363d; padding:10px 0;">
+                    被 Rust 编译器拒绝：<span style="float:right; color:#ff5f56;">1,024 次</span>
+                </p>
+                <p class="anim-up delay-2" style="text-align:left; border-bottom:1px solid #30363d; padding:10px 0;">
+                    搜索 CUDA Error：<span style="float:right; color:#ffa657;">82 次</span>
+                </p>
+                <p class="anim-up delay-3" style="text-align:left; border-bottom:1px solid #30363d; padding:10px 0;">
+                    配置 oh-my-posh：<span style="float:right; color:#7ee787;">87 小时</span>
+                </p>
+            </div>
+            
+            <p class="anim-up delay-3" style="margin-top:30px; font-size: 0.9rem;">
+                "代码跑得不一定快，<br>但配色一定要像黑客帝国一样酷。"
+            </p>
+            <div class="arrow-up"></div>
+        </section>
+
+        <section>
+            <div class="bg-grid"></div>
+            <h2 class="anim-up">你的年度关键词</h2>
+            <div style="position: relative; height: 300px; width: 100%; display: flex; justify-content: center; align-items: center;">
+                <div class="tag anim-up delay-1" style="position:absolute; top:20%; left:10%; font-size:1.2rem; transform: rotate(-10deg);">YatPotato</div>
+                <div class="tag anim-up delay-2" style="position:absolute; top:30%; right:10%; font-size:1rem; transform: rotate(15deg); border-color:#ffa657; color:#ffa657;">死锁</div>
+                <div class="tag anim-up delay-1" style="position:absolute; top:50%; font-size:1.5rem; color:#d2a8ff; border-color:#d2a8ff; box-shadow: 0 0 15px rgba(210,168,255,0.3);">Kernel Fusion</div>
+                <div class="tag anim-up delay-2" style="position:absolute; bottom:20%; left:20%; font-size:0.9rem;">PTX指令集</div>
+                <div class="tag anim-up delay-3" style="position:absolute; bottom:30%; right:20%; font-size:1.1rem; color:#7ee787; border-color:#7ee787;">Build Successful</div>
+            </div>
+            <div class="arrow-up"></div>
+        </section>
+
+        <section>
+            <div class="bg-grid"></div>
+            <div class="medal anim-up">🏆</div>
+            <p class="anim-up delay-1">荣获 2025 年度称号</p>
+            <h1 class="anim-up delay-2" style="font-size: 2.2rem; color: #ffd700; text-shadow: 0 0 20px rgba(255,215,0,0.6);">The Kernel<br>Whisperer</h1>
+            <h2 class="anim-up delay-2" style="font-size: 1rem; color: #8b949e;">(内核低语者)</h2>
+            
+            <div class="terminal anim-up delay-3" style="margin-top: 20px; font-size: 0.8rem; line-height: 1.4;">
+                <span style="color: #8b949e;">></span> 评价：<br>
+                一半是科学家，一半是混乱魔术师。<br>
+                你总是处于“再改一行 PTX 就能起飞”和“再改一行就重装系统”的量子叠加态中。
+            </div>
+
+            <button class="anim-up delay-3" onclick="alert('Git Push 成功！2026 也要加油！')" style="margin-top: 30px; padding: 10px 30px; background: #238636; border: none; color: white; border-radius: 6px; font-family: inherit; font-weight: bold; cursor: pointer;">
+                生成 2026 愿望
+            </button>
+        </section>
+
+    </div>
+
+    <script>
+        // 简单的交互逻辑
+        document.addEventListener('DOMContentLoaded', () => {
+            const scroller = document.getElementById('scroller');
+            const sections = document.querySelectorAll('section');
+            const progressBar = document.getElementById('progressBar');
+
+            // 监听滚动以触发动画和更新进度条
+            const observerOptions = {
+                root: scroller,
+                threshold: 0.5
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        
+                        // 计算当前页码更新进度条
+                        const index = Array.from(sections).indexOf(entry.target);
+                        const progress = ((index + 1) / sections.length) * 100;
+                        progressBar.style.width = `${progress}%`;
+                    }
+                });
+            }, observerOptions);
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+
+            // 初始化第一页
+            sections[0].classList.add('active');
+            progressBar.style.width = `${(1/sections.length)*100}%`;
+        });
+    </script>
+</body>
+</html>
